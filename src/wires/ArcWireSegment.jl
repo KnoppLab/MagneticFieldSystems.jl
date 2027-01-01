@@ -72,7 +72,27 @@ function sensitivityOffAxis(arc::ArcWireSegment, r::Cylindrical)
                    f(arc, r, arc.theta_start, e_theta, e_rho, e_z))
 end
 
-sensitivity(arc::ArcWireSegment, r::SVector{3}) = nearAxis(arc, r[1], r[2]) ?
-    sensitivityNearAxis(arc, r) : sensitivityOffAxis(arc, CylindricalFromCartesian()(r))
+isFullCircle(arc::ArcWireSegment) = abs(abs(arc.theta_end - arc.theta_start) - 2π) < 1e-12
+
+# A full circle needs complete elliptic integrals only. Written with `cel`, the components do not
+# cancel near the axis (compare Ortner et al., Magnetism 3, 11, 2023).
+function sensitivityCircle(arc::ArcWireSegment, r::SVector{3})
+    x, y, z = r
+    a = arc.rho
+    ρ = sqrt(x^2 + y^2)
+    β2 = (a + ρ)^2 + z^2
+    β = sqrt(β2)
+    kc = sqrt((a - ρ)^2 + z^2) / β
+    C = cel(kc, kc^2, SVector(-one(ρ), a + ρ), SVector(one(ρ), a - ρ))
+    k = copysign(4e-7, arc.theta_end - arc.theta_start) * a / (β2 * β)
+    Bρ = k * z * C[1] / ρ
+    return SVector(Bρ * x, Bρ * y, k * C[2])
+end
+
+function sensitivity(arc::ArcWireSegment, r::SVector{3})
+    nearAxis(arc, r[1], r[2]) && return sensitivityNearAxis(arc, r)
+    isFullCircle(arc) && return sensitivityCircle(arc, r)
+    return sensitivityOffAxis(arc, CylindricalFromCartesian()(r))
+end
 
 sensitivity(arc::ArcWireSegment, r::Cylindrical) = sensitivity(arc, CartesianFromCylindrical()(r))

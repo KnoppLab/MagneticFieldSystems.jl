@@ -117,23 +117,30 @@ end
 
 # ---- building blocks, for the page Concepts
 
+# prism along u over a star with five points
+star = [(isodd(k) ? 0.009 : 0.02) .* (cospi(k / 5), sinpi(k / 5)) for k in 0:9]
+corners = [SVector(x, p...) for x in (-0.004, 0.004) for p in [star; [(0.0, 0.0)]]]
+sides = [t for k in 1:10 for n in (mod1(k + 1, 10),)
+         for t in ((11, n, k), (22, k + 11, n + 11), (k, n, n + 11), (k, n + 11, k + 11))]
 blocks = [
   "CircularCoil" => CircularCoil(along(0.0), 1.0, (1, 6), 0.02, 0.014, 0.0; numSegments = 1200),
   "RectangularCoil" => RectangularCoil(along(0.0), 1.0, (4, 1), 0.036, 0.036, 0.008, 0.0, 0.01; numSegments = 1200),
   "PermanentMagnetCuboid" => PermanentMagnetCuboid(along(0.0), 1.2, 0.03, 0.022, 0.022),
   "PermanentMagnetCylinder" => PermanentMagnetCylinder(along(0.0), 1.2, 0.017, 0.016; innerRadius = 0.008),
   "PermanentMagnetSphere" => PermanentMagnetSphere(along(0.0), 1.2, 0.015),
+  "PermanentMagnetMesh" => PermanentMagnetMesh(along(0.0), 1.2, corners, sides),
   "SoftIronCuboid" => SoftIronCuboid(along(0.0), 1000, 0.006, 0.04, 0.04),
+  "Magnetometer" => Magnetometer(along(0.0)),
 ]
-fig = Figure(size = (860, 540), backgroundcolor = :white, fontsize = 15)
+fig = Figure(size = (1120, 540), backgroundcolor = :white, fontsize = 15)
 for (k, (name, part)) in enumerate(blocks)
-  row, col = divrem(k - 1, 3) .+ 1
+  row, col = divrem(k - 1, 4) .+ 1
   ax = Axis3(fig[row, col]; aspect = :data, limits = (-0.024, 0.036, -0.024, 0.024, -0.024, 0.024), azimuth = 1.0,
              elevation = 0.35, title = name, titlecolor = INK, titlefont = :regular, protrusions = (0, 0, 0, 24))
   hidedecorations!(ax); hidespines!(ax)
-  plot!(ax, part)
+  part isa PermanentMagnetMesh ? plot!(ax, part; strokewidth = 1) : plot!(ax, part)
   # the direction u of the coordinate system, from the surface of the part outwards
-  x0 = part isa AbstractCoil ? 0.0 : maximum(BoundingBox(part))[1]
+  x0 = part isa Union{AbstractCoil,Magnetometer} ? 0.0 : maximum(BoundingBox(part))[1]
   lines!(ax, [Point3f(x0, 0, 0), Point3f(0.033, 0, 0)]; color = ORANGE, linewidth = 3)
   text!(ax, Point3f(0.035, 0, 0); text = "u", color = ORANGE, font = :bold, align = (:center, :center), fontsize = 17)
 end

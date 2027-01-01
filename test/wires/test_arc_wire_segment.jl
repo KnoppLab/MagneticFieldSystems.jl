@@ -23,3 +23,18 @@ end
         @test isapprox(sensitivity(wire, SVector(0.0, 0.0, z)), sensitivity(wire, SVector(1e-6, 0.0, z)); rtol = 1e-5)
     end
 end
+
+@testset "Full circle against two half circles" begin
+  circle = ArcWireSegment(0.01, 0.0, 2π)
+  halves = (ArcWireSegment(0.01, 0.3, 0.3 + π), ArcWireSegment(0.01, 0.3 + π, 0.3 + 2π))
+  both(r) = sum(sensitivity(h, r) for h in halves)
+  for r in (SVector(0.003, 0.002, 0.004), SVector(0.01, 0.0, 0.001), SVector(0.05, -0.03, 0.02), SVector(0.001, 0.002, 0.0), SVector(0.0, 0.0, 0.004))
+    @test sensitivity(circle, r) ≈ both(r) rtol = 1e-10
+    @test sensitivity(ArcWireSegment(0.01, 2π, 0.0), r) ≈ -both(r) rtol = 1e-10
+    @test ForwardDiff.jacobian(q -> sensitivity(circle, q), r) ≈ ForwardDiff.jacobian(both, r) rtol = 1e-9
+  end
+  # just outside the expansion near the axis
+  r = SVector(4e-8, 1e-8, 0.005)
+  D = ForwardDiff.jacobian(q -> sensitivity(circle, q), r)
+  @test abs(tr(D)) + norm(D - D') < 1e-9 * norm(D)
+end

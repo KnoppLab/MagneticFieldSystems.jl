@@ -113,6 +113,35 @@ function Makie.plot!(ax, m::PermanentMagnetCylinder; shift=[0,0,0], scale=1, col
   return
 end
 
+# Flat triangles with corners of their own, a little darker the more they face down, and lines where the surface bends by more than 30°.
+function Makie.plot!(ax, m::PermanentMagnetMesh; shift=[0,0,0], scale=1, color=plotcolors(4),
+                     strokecolor=:black, strokewidth=1.5)
+  P = [Point3f((m.c.t .+ m.c.R * (v .* scale) .+ shift)...) for v in m.vertices]
+  base = Makie.to_color(color)
+  function shade(f)
+    a, b, c = P[f]
+    N = cross(b - a, c - a)
+    s = iszero(N) ? 1.0 : 0.8 + 0.2 * dot(normalize(N), normalize(Vec3f(0.3, 0.5, 0.8)))
+    return RGBAf(s * base.r, s * base.g, s * base.b, base.alpha)
+  end
+  mesh!(ax, [P[i] for f in m.faces for i in f], collect(1:3length(m.faces));
+        color=[shade(f) for f in m.faces for _ in 1:3], shading=NoShading)
+  if strokewidth > 0
+    normals = Dict{Tuple{Int,Int},Vector{SVector{3,Float64}}}()
+    for f in m.faces
+      a, b, c = m.vertices[f]
+      N = cross(b - a, c - a)
+      iszero(N) && continue
+      for (i, j) in ((f[1], f[2]), (f[2], f[3]), (f[3], f[1]))
+        push!(get!(normals, minmax(i, j), SVector{3,Float64}[]), normalize(N))
+      end
+    end
+    bends(n) = any(k -> dot(n[1], k) < cosd(30), n)
+    linesegments!(ax, [P[i] for (e, n) in normals if bends(n) for i in e]; color=strokecolor, linewidth=strokewidth)
+  end
+  return
+end
+
 # A magnetometer is a dot with a line along its sensitive axis, `size` metres long.
 function Makie.plot!(ax, s::Magnetometer; shift=[0,0,0], scale=1, color=plotcolors(1), size=0.01)
   p = s.c.t .* 1.0 .+ shift

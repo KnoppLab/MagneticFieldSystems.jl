@@ -8,7 +8,7 @@ iron. It does not model saturation, eddy currents or the skin effect. Depending 
 
 | Package | Strength |
 |:---|:---|
-| [Magnetostatics.jl](https://github.com/henry2004y/Magnetostatics.jl) | Fields of wires, current densities and plasma configurations; reconstruction of fields from measurements |
+| [Magnetostatics.jl](https://github.com/henry2004y/Magnetostatics.jl) | Fields of wires, current densities, magnets and plasma configurations; reconstruction of fields from measurements |
 | [Coils.jl](https://github.com/rydyb/Coils.jl) | Engineering of coils made of hollow rectangular wire |
 | [MPIMagneticFields.jl](https://github.com/MagneticParticleImaging/MPIMagneticFields.jl) | Fields used in magnetic particle imaging |
 
@@ -27,6 +27,7 @@ iron. It does not model saturation, eddy currents or the skin effect. Depending 
 | Program | Strength |
 |:---|:---|
 | [Radia](https://github.com/ochubar/Radia) | Three-dimensional magnets, including iron |
+| [Radia on NGSolve](https://github.com/ksugahar/Radia) | Magnets, iron, eddy currents and coil design, with finite elements |
 | [FastHenry](https://github.com/ediloren/FastHenry2) | Inductance and resistance of conductors of any shape, over frequency |
 | [FEMM](https://www.femm.info) | Finite elements in two dimensions, with saturating iron and eddy currents |
 | [Elmer](https://github.com/ElmerCSC/elmerfem) | Finite elements in three dimensions, for coupled physical problems |
@@ -34,15 +35,17 @@ iron. It does not model saturation, eddy currents or the skin effect. Depending 
 ## Compared with Magpylib
 
 The closest relative is Magpylib, which also makes a good independent check: compared with its version 6.3.0, the fields
-of a single loop and of a winding pack agree to seven digits.
+of single loops, cuboids, cylinders and spheres agree to at least nine digits, those of a winding pack and of a
+triangle mesh to at least six.
 
 | | MagneticFieldSystems.jl | Magpylib |
 |:---|:---|:---|
 | A coil | is one object: round, rectangular or bent, with its winding | is put together from loops and lines |
-| Magnets | cuboids, cylinders, rings and spheres, in closed form | more shapes, in closed form |
+| Magnets | cuboids, cylinders, rings, spheres and closed triangle meshes | the same, and cylinder segments and tetrahedra |
 | Channels, inductance, resistance | yes | no |
-| Soft iron | linear, cuboids | in a separate package |
+| Soft iron | linear, cuboids | in a separate package, also saturating |
 | Magnetometers | as receive channels | as sensors with many pixels |
-| Forces and torques | yes | yes |
+| Forces and torques | refined to a given accuracy | with a given number of cells |
+| Derivatives of fields | exact, by automatic differentiation | no |
 
 Is a package missing here? Please open an issue.

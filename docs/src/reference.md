@@ -28,6 +28,7 @@ AbstractPermanentMagnet
 PermanentMagnetCuboid
 PermanentMagnetCylinder
 PermanentMagnetSphere
+PermanentMagnetMesh
 magneticMoment
 isInside
 SoftIronCuboid

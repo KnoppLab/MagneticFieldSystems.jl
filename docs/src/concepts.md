@@ -14,19 +14,29 @@ fieldJacobian(coil, [0.0, 0.0, 0.01])                 # ∂B/∂r in T/m
 
 These are the building blocks. Each is placed by a `CoordinateSystem`, whose direction `u` is the axis of the object:
 
-![The building blocks: coils, magnets and iron, each with its direction u](public/blocks.png)
+![The building blocks: coils, magnets, iron and a magnetometer, each with its direction u](public/blocks.png)
 
 | Type | What it is | How the field is computed |
 |:---|:---|:---|
 | `CircularCoil` | round coil with a winding of given length and thickness | Biot–Savart |
 | `RectangularCoil` | rectangular coil, also with rounded corners or bent | Biot–Savart |
 | `PermanentMagnetCuboid`, `PermanentMagnetCylinder`, `PermanentMagnetSphere` | uniformly magnetized block, cylinder or ring, sphere | closed form, inside as well |
+| `PermanentMagnetMesh` | uniformly magnetized body of any shape, bounded by triangles | closed form for every triangle |
 | `SoftIronCuboid` | linear soft iron, answers to another field | `magnetize` solves for the magnetization of its cells |
+| `Magnetometer` | measures the field at a point, see [Magnetometers](@ref) | – |
 | `HomogenousField`, `GradientField` | ideal fields | closed form |
 | `ComposedField` | any of these together | sum |
 
 By default, the wire of a coil is divided into short straight pieces. With `analyticWireSegments = true` it is made of
 straight lines and arcs, whose fields are known in closed form.
+
+A magnet of any other shape is a `PermanentMagnetMesh`. Its triangles can come from a drawing: export the part as an STL
+file and read it with [MeshIO.jl](https://github.com/JuliaIO/MeshIO.jl).
+
+```julia
+using FileIO, MeshIO
+magnet = PermanentMagnetMesh(c, 1.3, load("magnet.stl"); scale = 1e-3)   # the file is in millimetres
+```
 
 Fields add up with `+`, and a sum is a field again. Magnets and coils also feel the field of others:
 

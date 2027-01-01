@@ -112,3 +112,46 @@ end
   @test norm(force(magnet, HomogenousField(B))) < 1e-12
   @test torque(magnet, HomogenousField(B)) ≈ cross(magneticMoment(magnet), SVector{3}(B))
 end
+
+@testset "Magnets bounded by triangles" begin
+  c = CoordinateSystem(normalize([1.0, 0.4, 0]), normalize([-0.4, 1.0, 0]), [0.01, 0.0, -0.02])
+  J = [0.1, 0.9, -0.5]
+  V = [SVector(x, y, z) for x in (-0.005, 0.005) for y in (-0.01, 0.01) for z in (-0.003, 0.003)]
+  F = [(1, 2, 4), (1, 4, 3), (5, 7, 8), (5, 8, 6), (1, 5, 6), (1, 6, 2), (3, 4, 8), (3, 8, 7), (1, 3, 7), (1, 7, 5), (2, 6, 8), (2, 8, 4)]
+  box = PermanentMagnetMesh("box", c, J, V, F)
+  cuboid = PermanentMagnetCuboid(c, J, 0.01, 0.02, 0.006)
+  @test magneticMoment(box) ≈ magneticMoment(cuboid)
+  @test BoundingBox(box).sideLengths ≈ BoundingBox(cuboid).sideLengths
+  # outside, inside, above the diagonal of a side, in the plane of a side
+  for p in ([0.02, 0.01, 0.0], [0.001, 0.002, 0.001], [0.006, 0.0, 0.0], [0.005, 0.02, 0.001], [-0.004, 0.009, -0.002])
+    r = c(p)
+    @test box[r] ≈ cuboid[r] rtol = 1e-11
+    @test fieldJacobian(box, r) ≈ fieldJacobian(cuboid, r) rtol = 1e-10
+    @test isInside(box, r) == isInside(cuboid, r)
+  end
+  # on a side, also on its diagonal, the field is the one just outside
+  for y in (0.0, 0.004)
+    @test box[c([0.005, y, y * 0.3])] ≈ cuboid[c([0.005 + 1e-10, y, y * 0.3])] rtol = 1e-6
+  end
+  # other ways to give the same body: inverted triangles, matrices, a list of triangles, a mesh of GeometryBasics
+  q = c([0.012, 0.003, 0.004])
+  inverted = [(a, c, b) for (a, b, c) in F]
+  GB = CairoMakie.Makie.GeometryBasics
+  geometry = GB.Mesh([GB.Point3f(1000v) for v in V], [GB.TriangleFace{Int}(f...) for f in F])
+  for other in (PermanentMagnetMesh(c, J, V, inverted), PermanentMagnetMesh(c, J, reduce(hcat, V), stack(F)),
+                PermanentMagnetMesh(c, J, [V[collect(f)] for f in F]), PermanentMagnetMesh(c, J, geometry; scale = 1e-3),
+                AbstractField(toDict(box)))
+    @test length(other.vertices) == 8
+    @test other[q] ≈ box[q] rtol = 1e-6
+  end
+  @test_throws ArgumentError PermanentMagnetMesh(c, J, V, F[2:end])
+  @test_throws ArgumentError PermanentMagnetMesh(c, J, V, [inverted[1]; F[2:end]])
+  @test_throws ArgumentError PermanentMagnetMesh(c, J, V, [(1, 2, 9); F[2:end]])
+  magnet = PermanentMagnetCylinder(CoordinateSystem([0.0, 0, 1], [1.0, 0, 0], [0.03, 0.01, 0.0]), [1.0, 0.4, 0], 0.004, 0.008)
+  o = [0.0, 0.01, 0.0]
+  @test force(box, magnet) ≈ force(cuboid, magnet) rtol = 1e-4
+  @test torque(box, magnet; about = o) ≈ torque(cuboid, magnet; about = o) rtol = 1e-4
+  @test force(magnet, box) ≈ -force(box, magnet) rtol = 2e-3
+  fig = Figure()
+  @test plot(fig, box) isa Axis3
+end

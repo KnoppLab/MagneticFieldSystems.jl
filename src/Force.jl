@@ -43,6 +43,32 @@ function _forceTorque(m::AbstractPermanentMagnet, field, about, n)
   return (F, T), (sF, sT)
 end
 
+# Points and area weights of a quadrature over a triangle, as a square with one side collapsed
+function _triangleNodes(t, n)
+  x, w = _gaussLegendre(n)
+  area = norm(cross(t.b - t.a, t.c - t.a)) / 2
+  return ((t.a + (1 + x[i]) / 2 * (t.b - t.a + (1 + x[j]) / 2 * (t.c - t.b)), area * w[i] * w[j] * (1 + x[i]) / 4)
+          for i in 1:n for j in 1:n)
+end
+
+# For a uniform magnetization, the volume integrals of (M⋅∇)B and its moment equal those of B over the
+# surface charges M⋅n.
+function _forceTorque(m::PermanentMagnetMesh, field, about, n)
+  F = T = zero(SVector{3,Float64})
+  sF = sT = 0.0
+  for t in m.triangles
+    iszero(t.σ) && continue
+    for (p, dA) in _triangleNodes(t, n)
+      r = m.c(p)
+      dF = t.σ / μ₀ * dA * SVector{3}(field[r])
+      dT = cross(r - about, dF)
+      F += dF; sF += norm(dF)
+      T += dT; sT += norm(dT)
+    end
+  end
+  return (F, T), (sF, sT)
+end
+
 function _forceTorque(c::AbstractCoil, field, about)
   F = T = zero(SVector{3,Float64})
   wire = getDiscreteWire(c)
@@ -89,7 +115,7 @@ force(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; r
     torque(body, field; about = body.c.t, rtol = 1e-3) -> SVector{3} [N m]
 
 Torque of an external `field` on a permanent magnet or a coil about the point `about`, by default
-the centre of the body. See [`force`](@ref).
+the origin of its coordinate system. See [`force`](@ref).
 """
 torque(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; about = body.c.t, rtol = 1e-3) =
   _refined(body, field, SVector{3,Float64}(about), rtol, 2)

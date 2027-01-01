@@ -13,7 +13,7 @@ fields, sensitivities, inductances and forces, store it as a readable TOML file 
 [related software](https://knopplab.github.io/MagneticFieldSystems.jl/dev/related) and [reference](https://knopplab.github.io/MagneticFieldSystems.jl/dev/reference).
 
 - **Field sources:** circular and rectangular coils (winding pack, rounded corners, curved sides), permanent magnets
-  (cuboid, cylinder, ring, sphere) in closed form, ideal homogeneous and gradient fields, and sums of them.
+  (cuboid, cylinder, ring, sphere, and any shape as a triangle mesh) in closed form, ideal homogeneous and gradient fields, and sums of them.
 - **Soft iron:** the linear response of iron parts to any of these fields.
 - **Channels:** coils connected to transmit channels, coils or magnetometers connected to receive channels, with transfer functions and direct feedthrough.
 - **Quantities:** field maps, sensitivities of transmit and receive channels and their spatial derivatives, self and

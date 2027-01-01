@@ -3,8 +3,8 @@ export AbstractPermanentMagnet, PermanentMagnetCuboid, PermanentMagnetSphere, Pe
 
 """
 Uniformly magnetized body. Its field is exact, inside as well: there B = μ₀H + J with the
-polarization J. See [`PermanentMagnetCuboid`](@ref), [`PermanentMagnetSphere`](@ref) and
-[`PermanentMagnetCylinder`](@ref).
+polarization J. See [`PermanentMagnetCuboid`](@ref), [`PermanentMagnetSphere`](@ref),
+[`PermanentMagnetCylinder`](@ref) and, for any other shape, [`PermanentMagnetMesh`](@ref).
 """
 abstract type AbstractPermanentMagnet <: AbstractField end
 

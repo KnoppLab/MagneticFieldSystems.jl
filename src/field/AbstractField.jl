@@ -63,6 +63,8 @@ function AbstractField(params::Dict)
     return PermanentMagnetSphere(params)
   elseif params["type"] == "PermanentMagnetCylinder"
     return PermanentMagnetCylinder(params)
+  elseif params["type"] == "PermanentMagnetMesh"
+    return PermanentMagnetMesh(params)
   elseif params["type"] == "SoftIronCuboid"
     return SoftIronCuboid(params)
   elseif params["type"] == "Magnetometer"
@@ -101,4 +103,5 @@ include("HomogenousField.jl")
 include("ComposedField.jl")
 include("magnetFormulas.jl")
 include("PermanentMagnets.jl")
+include("MeshMagnet.jl")
 include("SoftIron.jl")
