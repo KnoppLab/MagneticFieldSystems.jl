@@ -1,0 +1,7 @@
+Manifest.toml
+/docs/build
+/docs/src/generated
+/docs/node_modules
+/docs/package-lock.json
+/test/**/img/
+/test/**/data/

@@ -1,0 +1,16 @@
+/* One blue for name and glow, matching the figures */
+:root {
+  --vp-home-hero-name-background: linear-gradient(120deg, #14519a, #257de0);
+  --vp-home-hero-image-background-image: linear-gradient(#b7d6f7, #b7d6f7);
+  --vp-code-font-size: 13px;
+}
+
+/* The package name has to fit into one line beside the picture */
+.VPHero .name, .VPHero .text { font-size: clamp(21px, 6vw, 38px) !important; line-height: 1.25 !important; }
+.VPHero .clip { max-width: none; }
+
+/* Room for code lines of 88 characters */
+.VPDoc.has-aside .content-container { max-width: 760px !important; }
+
+/* The package name has to fit into the width of the sidebar */
+.VPNavBarTitle .title { font-size: 14px; }

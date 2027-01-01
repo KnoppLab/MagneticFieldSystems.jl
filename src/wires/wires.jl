@@ -1,0 +1,6 @@
+include("elliptic.jl")
+include("StraightWireSegmentZ.jl")
+include("ArcWireSegment.jl")
+include("DiscreteWire.jl")
+include("Composite.jl")
+include("analytic/analytic.jl")
