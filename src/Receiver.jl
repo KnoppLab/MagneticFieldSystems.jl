@@ -50,7 +50,9 @@ measuresFluxChange(c::Receiver) = [all(x -> x isa AbstractCoil, s) for s in c.se
 function Receiver(params::Dict, generators::ComposedField; systemConfigDir = "")
   byName = Dict(g.name => g for g in generators.fields)
   sensors = [[byName[name] for name in names] for names in get(params, "sensors", get(params, "connectedCoils", []))]
-  return Receiver(sensors; factors = params["factors"], signalLostThreshold = get(params, "signalLostThreshold", 0.0),
+  # A file may list factors for more channels than it connects; those without a channel have no meaning.
+  factors = params["factors"][1:min(end, length(sensors))]
+  return Receiver(sensors; factors, signalLostThreshold = get(params, "signalLostThreshold", 0.0),
                   transferFunction = _readTransferFunction(params; systemConfigDir))
 end
 

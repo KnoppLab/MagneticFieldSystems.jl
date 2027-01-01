@@ -29,6 +29,13 @@ using MagneticFieldSystems, Test, LinearAlgebra
   @test toDict(loaded.receiver) == toDict(receiver)
   @test loaded.feedthrough == system.feedthrough
   @test rxSensitivities(loaded, r) ≈ P
+  # section and key names of MagneticFieldConfigurator, and factors without a channel, are accepted in files
+  params = toDict(system)
+  section = pop!(params, "Receiver")
+  section["connectedCoils"] = pop!(section, "sensors")
+  section["factors"] = [receiver.factors; [[1.0, -1.0]]]
+  params["InductiveReceiver"] = section
+  @test toDict(MagneticFieldSystem(params).receiver) == toDict(receiver)
   @test_throws ArgumentError Receiver([[near, rx]])
   @test_throws ArgumentError Receiver([[near]]; factors = [[1.0, 2.0]])
 end
