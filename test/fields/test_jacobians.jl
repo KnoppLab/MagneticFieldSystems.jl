@@ -34,7 +34,7 @@ end
   rx = [RectangularCoil(CoordinateSystem(SVector(0, 0, 1.0), SVector(0, 1.0, 0), SVector(x, 0.0, 0.0)),
                         0.0, (3, 1), 0.05, 0.05, 0.0, 0.0, 0.002; analyticWireSegments = true) for x in (-0.03, 0.03)]
   fs = MagneticFieldSystem(ComposedField(vcat([tx], rx)), CurrentSource([[tx]]),
-                           InductiveReceiver([[rx[1]], [rx[2], rx[1]]]; factors = [[1.0], [1.0, -0.5]]))
+                           Receiver([[rx[1]], [rx[2], rx[1]]]; factors = [[1.0], [1.0, -0.5]]))
   for (S, J) in ((rxSensitivities, rxSensitivityJacobians), (txSensitivities, txSensitivityJacobians))
     Jc = J(fs, r0J)
     n = size(S(fs, r0J), 2)

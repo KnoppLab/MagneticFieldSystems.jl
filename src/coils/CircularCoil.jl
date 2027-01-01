@@ -208,7 +208,7 @@ function getWire(c::CircularCoil)
   return c.analyticWireSegments ? getAnalyticWire(c) : getDiscreteWire(c)
 end
 
-BoundingBox(c::CircularCoil) = BoundingBox(abs.(c.c.R*[c.length,2*c.radius,2*c.radius]),c.c.t)
+BoundingBox(c::CircularCoil) = _rotatedBox(c.c, (c.length, 2c.radius, 2c.radius))
 
 function toDict(c::CircularCoil)
     params = invoke(toDict, Tuple{AbstractCoil}, c)

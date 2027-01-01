@@ -59,6 +59,14 @@ function AbstractField(params::Dict)
     return GradientField(params)
   elseif params["type"] == "PermanentMagnetCuboid"
     return PermanentMagnetCuboid(params)
+  elseif params["type"] == "PermanentMagnetSphere"
+    return PermanentMagnetSphere(params)
+  elseif params["type"] == "PermanentMagnetCylinder"
+    return PermanentMagnetCylinder(params)
+  elseif params["type"] == "SoftIronCuboid"
+    return SoftIronCuboid(params)
+  elseif params["type"] == "Magnetometer"
+    return Magnetometer(params)
   else
     error(" $(params["type"]) not yet implemented!")
   end
@@ -91,5 +99,6 @@ BoundingBox(f::AbstractAnalyticalField) = BoundingBox(@SVector(zeros(3)), f.c.t)
 include("GradientField.jl")
 include("HomogenousField.jl")
 include("ComposedField.jl")
-include("DipoleGridSource.jl")
-include("PermanentMagnetCuboid.jl")
+include("magnetFormulas.jl")
+include("PermanentMagnets.jl")
+include("SoftIron.jl")

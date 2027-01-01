@@ -543,7 +543,7 @@ function getDiscretization(c::RectangularCoil, multiple=1)
   return getDiscretization(c, multiple)
 end
 
-BoundingBox(c::RectangularCoil) = BoundingBox(abs.(c.c.R*[c.length,c.sideA,c.sideB]),c.c.t)
+BoundingBox(c::RectangularCoil) = _rotatedBox(c.c, (c.length, c.sideB, c.sideA))
 
 function toDict(c::RectangularCoil)
     params = invoke(toDict, Tuple{AbstractCoil}, c)

@@ -41,10 +41,7 @@ end
 end
 
 @testset "ForwardDiff PermanentMagnetCuboid" begin
-    pm = PermanentMagnetCuboid("test", CoordinateSystem(), 1.0, 0.02, 0.02, 0.02, 0.005)
-    # Evaluate clearly outside the magnet body: the half-extent is 0.01, so x0 = 0.015
-    # keeps a margin from the surface discontinuity (the inside-guard returns zero
-    # for points strictly inside, which would otherwise break finite-difference checks).
+    pm = PermanentMagnetCuboid("test", CoordinateSystem(), 1.0, 0.02, 0.02, 0.02)
     x0 = 0.015
     f = x -> pm[[x, 0.0, 0.0]][1]
     df_dual = ForwardDiff.derivative(f, x0)

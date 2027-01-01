@@ -6,7 +6,7 @@ mkpath(_DATA_DIR)
 
 @testset "PermanentMagnetCuboid TOML Round-Trip" begin
     c = CoordinateSystem([0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 0.0])
-    magnet = PermanentMagnetCuboid("magnet", c, 1.0e6, 0.01, 0.01, 0.01, 0.002)
+    magnet = PermanentMagnetCuboid("magnet", c, 1.0e6, 0.01, 0.01, 0.01)
     generators = ComposedField("FieldGenerators", [magnet])
     system = MagneticFieldSystem(generators)
 
@@ -19,18 +19,16 @@ mkpath(_DATA_DIR)
 
     magnet2 = system2.generators.fields[1]
     @test magnet2 isa PermanentMagnetCuboid
-    @test magnet2.magnetization ≈ 1.0e6
+    @test magnet2.magnetization ≈ [1.0e6, 0, 0]
     @test magnet2.length ≈ 0.01
     @test magnet2.width ≈ 0.01
     @test magnet2.height ≈ 0.01
-    @test magnet2.discretization ≈ 0.002
-    # The == operator compares all struct fields, including positions/dV.
     @test magnet2 == magnet
 end
 
 @testset "PermanentMagnetCuboid Dispatcher" begin
     c = CoordinateSystem([0.0, 1.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 0.0, 0.0])
-    magnet = PermanentMagnetCuboid("magnet_disp", c, 1.0e6, 0.01, 0.01, 0.01, 0.002)
+    magnet = PermanentMagnetCuboid("magnet_disp", c, 1.0e6, 0.01, 0.01, 0.01)
     d = toDict(magnet)
     magnet2 = AbstractField(d)
     @test magnet2 isa PermanentMagnetCuboid

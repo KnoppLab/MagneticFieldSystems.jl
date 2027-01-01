@@ -35,10 +35,13 @@ function Makie.plot!(ax, coil::AbstractCoil; shift=[0,0,0], scale=1)
   return
 end
 
-function Makie.plot!(ax, cuboid::PermanentMagnetCuboid; 
-                     shift=[0,0,0], scale=1, 
-                     color=(plotcolors(4), 0.7), 
-                     strokecolor=:black, 
+const MAGNETCOLOR = (plotcolors(4), 0.7)
+const IRONCOLOR = (plotcolors(5), 0.9)
+
+function Makie.plot!(ax, cuboid::Union{PermanentMagnetCuboid,SoftIronCuboid};
+                     shift=[0,0,0], scale=1,
+                     color=cuboid isa SoftIronCuboid ? IRONCOLOR : MAGNETCOLOR,
+                     strokecolor=:black,
                      strokewidth=1.5)
   dx, dy, dz = cuboid.length, cuboid.width, cuboid.height
 
@@ -77,10 +80,44 @@ function Makie.plot!(ax, cuboid::PermanentMagnetCuboid;
     push!(edge_pts, pts[i], pts[j])
   end
 
-  mesh!(ax, pts, tri_indices; color=color)
+  mesh!(ax, pts, tri_indices; color=color, shading=NoShading)
   if strokewidth > 0
     linesegments!(ax, edge_pts; color=strokecolor, linewidth=strokewidth)
   end
+  return
+end
+
+# Surface of revolution around the u axis of `c`: `profile` lists the points (x, ρ).
+function _revolution!(ax, c, profile; shift, scale, color, n=48)
+  φ = range(0, 2π; length=n + 1)
+  P = [c.t .+ c.R * ([x, ρ * cos(p), ρ * sin(p)] .* scale) .+ shift for (x, ρ) in profile, p in φ]
+  surface!(ax, getindex.(P, 1), getindex.(P, 2), getindex.(P, 3); color=fill(Makie.to_color(color), size(P)), shading=NoShading)
+  return P
+end
+
+function Makie.plot!(ax, m::PermanentMagnetSphere; shift=[0,0,0], scale=1, color=MAGNETCOLOR)
+  _revolution!(ax, m.c, [(-m.radius * cos(t), m.radius * sin(t)) for t in range(0, π; length=25)]; shift, scale, color)
+  return
+end
+
+function Makie.plot!(ax, m::PermanentMagnetCylinder; shift=[0,0,0], scale=1, color=MAGNETCOLOR,
+                     strokecolor=:black, strokewidth=1.5)
+  h, a, b = m.length / 2, m.innerRadius, m.radius
+  P = _revolution!(ax, m.c, [(-h, a), (-h, b), (h, b), (h, a), (-h, a)]; shift, scale, color)
+  if strokewidth > 0
+    for k in (a > 0 ? (1:4) : (2:3))
+      lines!(ax, [Point3f(p...) for p in P[k, :]]; color=strokecolor, linewidth=strokewidth)
+    end
+  end
+  return
+end
+
+# A magnetometer is a dot with a line along its sensitive axis, `size` metres long.
+function Makie.plot!(ax, s::Magnetometer; shift=[0,0,0], scale=1, color=plotcolors(1), size=0.01)
+  p = s.c.t .* 1.0 .+ shift
+  q = p .+ s.c.R[:, 1] .* (size * scale)
+  lines!(ax, [Point3f(p...), Point3f(q...)]; color, linewidth=3)
+  scatter!(ax, [Point3f(p...)]; color, markersize=12)
   return
 end
 
@@ -95,7 +132,7 @@ function Makie.plot!(ax, system::MagneticFieldSystem)
   return
 end
 
-function Makie.plot(fig::Figure, obj::Union{MagneticFieldSystem,ComposedField,AbstractCoil,PermanentMagnetCuboid}; 
+function Makie.plot(fig::Figure, obj::Union{MagneticFieldSystem,ComposedField,AbstractCoil,AbstractPermanentMagnet,SoftIronCuboid}; 
                     title="Magnetic System", kargs...)
 
   bbox = BoundingBox(obj)
@@ -103,14 +140,14 @@ function Makie.plot(fig::Figure, obj::Union{MagneticFieldSystem,ComposedField,Ab
   bbmax = maximum(bbox)
   limits = (bbmin[1], bbmax[1], bbmin[2], bbmax[2], bbmin[3], bbmax[3])
 
-  ax = Axis3(fig[1,1], xlabel="x / cm", ylabel="y / cm", zlabel="z / cm",
+  ax = Axis3(fig[1,1], xlabel="x / m", ylabel="y / m", zlabel="z / m",
                  aspect=:data, protrusions = (50, 30, 30, 30); title, limits)
 
   plot!(ax, obj; kargs...)
   return ax
 end
 
-function Makie.plot(obj::Union{MagneticFieldSystem,ComposedField,AbstractCoil}; 
+function Makie.plot(obj::Union{MagneticFieldSystem,ComposedField,AbstractCoil,AbstractPermanentMagnet,SoftIronCuboid}; 
                size=(800,500), kargs...)
   fig = Figure(;size)
   plot(fig, obj; kargs...)

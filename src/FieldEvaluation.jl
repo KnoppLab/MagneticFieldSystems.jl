@@ -51,7 +51,8 @@ end
 """
     evaluateField(fs::MagneticFieldSystem, x::AbstractVector, y::AbstractVector, z::AbstractVector; currents=fs.source.currents, progress_callback=nothing) -> Array{Float64, 4}
 
-Computes the 3D magnetic field of a `MagneticFieldSystem` using the specified `currents`.
+Computes the 3D magnetic field of a `MagneticFieldSystem`: its channels with the specified `currents`, plus its
+magnets and ideal fields.
 """
 function evaluateField(fs::MagneticFieldSystem, x::AbstractVector, y::AbstractVector, z::AbstractVector; currents=fs.source.currents, progress_callback=nothing)
   B = Array{Float64, 4}(undef, 3, length(x), length(y), length(z))
@@ -64,8 +65,9 @@ function evaluateField!(B::AbstractArray{<:Real, 4}, fs::MagneticFieldSystem, x:
     # Evaluate sensitivities and combine with currents
     S = evaluateSensitivities(fs.source, x, y, z; progress_callback=progress_callback)
     evaluateFieldFromSensitivities!(B, S, currents)
+    static = staticField(fs)
+    isempty(static.fields) || (B .+= evaluateField(static, x, y, z))
   else
-    # Direct field evaluation for static field generators (e.g. permanent magnets, iron cuboids)
     evaluateField!(B, fs.generators, x, y, z; progress_callback=progress_callback)
   end
   return B
@@ -146,16 +148,16 @@ function evaluateSensitivities!(S::AbstractArray{<:Real, 5}, c::CurrentSource, x
 end
 
 """
-    evaluateSensitivities(receiver::InductiveReceiver, x::AbstractVector, y::AbstractVector, z::AbstractVector) -> Array{Float64, 5}
+    evaluateSensitivities(receiver::Receiver, x::AbstractVector, y::AbstractVector, z::AbstractVector) -> Array{Float64, 5}
 """
-function evaluateSensitivities(receiver::InductiveReceiver, x::AbstractVector, y::AbstractVector, z::AbstractVector)
+function evaluateSensitivities(receiver::Receiver, x::AbstractVector, y::AbstractVector, z::AbstractVector)
   nChannels = length(receiver)
   S = Array{Float64, 5}(undef, 3, nChannels, length(x), length(y), length(z))
   evaluateSensitivities!(S, receiver, x, y, z)
   return S
 end
 
-function evaluateSensitivities!(S::AbstractArray{<:Real, 5}, receiver::InductiveReceiver, x::AbstractVector, y::AbstractVector, z::AbstractVector)
+function evaluateSensitivities!(S::AbstractArray{<:Real, 5}, receiver::Receiver, x::AbstractVector, y::AbstractVector, z::AbstractVector)
   nx, ny, nz = length(x), length(y), length(z)
   nChannels = length(receiver)
   @assert size(S) == (3, nChannels, nx, ny, nz) "Sensitivity array dimensions mismatch"
@@ -163,7 +165,7 @@ function evaluateSensitivities!(S::AbstractArray{<:Real, 5}, receiver::Inductive
   fill!(S, 0.0)
 
   channel_wires = [
-    [coil isa AbstractCoil ? getWire(coil) : nothing for coil in receiver.connectedCoils[ch]]
+    [coil isa AbstractCoil ? getWire(coil) : nothing for coil in receiver.sensors[ch]]
     for ch in 1:nChannels
   ]
 
@@ -175,7 +177,7 @@ function evaluateSensitivities!(S::AbstractArray{<:Real, 5}, receiver::Inductive
         @inbounds x_val = x[ix]
         pos = SVector{3, Float64}(x_val, y_val, z_val)
         for ch in 1:nChannels
-          coils = receiver.connectedCoils[ch]
+          coils = receiver.sensors[ch]
           factors = receiver.factors[ch]
           wires = channel_wires[ch]
           for l in 1:length(coils)

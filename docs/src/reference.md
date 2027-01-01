@@ -21,10 +21,23 @@ resistance
 electricalPower
 ```
 
+## Magnets and iron
+
+```@docs
+AbstractPermanentMagnet
+PermanentMagnetCuboid
+PermanentMagnetCylinder
+PermanentMagnetSphere
+magneticMoment
+isInside
+SoftIronCuboid
+magnetize
+IronResponse
+```
+
 ## Other fields
 
 ```@docs
-PermanentMagnetCuboid
 HomogenousField
 GradientField
 ComposedField
@@ -37,12 +50,24 @@ evaluateField
 fieldJacobian
 ```
 
+## Forces
+
+```@docs
+force
+torque
+```
+
 ## Systems and channels
 
 ```@docs
 MagneticFieldSystem
 CurrentSource
-InductiveReceiver
+Receiver
+Magnetometer
+measure
+measuresFluxChange
+sensitivity(::Magnetometer, ::AbstractVector)
+staticField
 txSensitivities
 rxSensitivities
 txSensitivityJacobians
@@ -56,6 +81,7 @@ driveResponse
 ```@docs
 AbstractFeedthrough
 MutualInductanceFeedthrough
+mutualInductances
 SampledFeedthrough
 feedthroughResponse
 ```

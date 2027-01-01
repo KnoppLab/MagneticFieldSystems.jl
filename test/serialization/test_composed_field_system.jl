@@ -16,7 +16,7 @@ mkpath(_DATA_DIR)
     c4 = RectangularCoil(CoordinateSystem([0.1, 0, 0]), -I, 1, 3 * r, 3 * r, r, 0, 0)
     generators = ComposedField("FieldGenerators", [c1, c2, c3, c4])
     source = CurrentSource(generators; factors=Float64[1, 1, 1, 1], currents=I * ones(length(generators)))
-    receiver = InductiveReceiver(generators; factors=Float64[1, 1, 1, 1])
+    receiver = Receiver(generators; factors=Float64[1, 1, 1, 1])
     system = MagneticFieldSystem(generators, source, receiver)
 
     @test BoundingBox(c1) == BoundingBox([0.0, 0.2, 0.2], [-0.1, 0.0, 0.0])
@@ -33,7 +33,7 @@ end
     c4 = RectangularCoil(CoordinateSystem([0.1, 0, 0]), -I, 1, 3 * r, 3 * r, r, 0, 0)
     generators = ComposedField("FieldGenerators", [c1, c2, c3, c4])
     source = CurrentSource(generators; factors=Float64[1, 1, 1, 1], currents=I * ones(length(generators)))
-    receiver = InductiveReceiver(generators; factors=Float64[1, 1, 1, 1])
+    receiver = Receiver(generators; factors=Float64[1, 1, 1, 1])
     system = MagneticFieldSystem(generators, source, receiver)
 
     out = joinpath(_DATA_DIR, "composed_system.toml")
@@ -43,10 +43,10 @@ end
     systemFromFile = MagneticFieldSystem(out)
     @test system == systemFromFile
 
-    # The explicit CurrentSource / InductiveReceiver survive the round-trip.
+    # The explicit CurrentSource / Receiver survive the round-trip.
     @test length(systemFromFile.generators.fields) == 4
     @test systemFromFile.source isa CurrentSource
-    @test systemFromFile.receiver isa InductiveReceiver
+    @test systemFromFile.receiver isa Receiver
     @test systemFromFile.source.factors == [[1.0], [1.0], [1.0], [1.0]]
     @test systemFromFile.receiver.factors == [[1.0], [1.0], [1.0], [1.0]]
     @test systemFromFile.source.currents ≈ I * ones(4)
@@ -61,7 +61,7 @@ end
     c4 = RectangularCoil(CoordinateSystem([0.1, 0, 0]), -I, 1, 3 * r, 3 * r, r, 0, 0)
     generators = ComposedField("FieldGenerators", [c1, c2, c3, c4])
     source = CurrentSource(generators; factors=Float64[1, 1, 1, 1], currents=I * ones(length(generators)))
-    receiver = InductiveReceiver(generators; factors=Float64[1, 1, 1, 1])
+    receiver = Receiver(generators; factors=Float64[1, 1, 1, 1])
     system = MagneticFieldSystem(generators, source, receiver)
 
     out = joinpath(_DATA_DIR, "composed_system.h5")

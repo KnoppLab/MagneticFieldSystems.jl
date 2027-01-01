@@ -15,7 +15,7 @@ function ftSystem(; feedthrough = nothing)
   rx = [zCoil("rx1", 0.0, 0.01, 0.03, 20), zCoil("rx2", 0.0, 0.03, 0.03, 20)]
   gens = ComposedField("FieldGenerators", vcat(tx, rx))
   MagneticFieldSystem(gens, CurrentSource([[tx[1]], [tx[2]]]),
-                      InductiveReceiver([[rx[1]], [rx[1], rx[2]]]; factors = [[1.0], [1.0, -1.0]],
+                      Receiver([[rx[1]], [rx[1], rx[2]]]; factors = [[1.0], [1.0, -1.0]],
                                         transferFunction = ConstantTransferFunction([2.0, 3.0]));
                       feedthrough), (tx, rx)
 end

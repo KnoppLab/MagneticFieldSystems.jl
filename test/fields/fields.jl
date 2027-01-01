@@ -1,6 +1,8 @@
 include("test_circular_coil.jl")
 include("test_rectangular_coil.jl")
 include("test_permanent_magnet_cuboid.jl")
+include("test_permanent_magnets.jl")
+include("test_soft_iron.jl")
 include("test_homogenous_field.jl")
 include("test_gradient_field.jl")
 include("test_forwarddiff.jl")

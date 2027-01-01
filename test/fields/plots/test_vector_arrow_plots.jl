@@ -62,7 +62,7 @@ end
 end
 
 @testset "Arrow Plot PermanentMagnetCuboid" begin
-    pm = PermanentMagnetCuboid("test", CoordinateSystem(), 1.0, 0.02, 0.02, 0.02, 0.005)
+    pm = PermanentMagnetCuboid("test", CoordinateSystem(), 1.0, 0.02, 0.02, 0.02)
     pos, vec = evaluate_vectors(pm, sample_grid())
     fig = make_arrow_plot(pm, pos, vec)
     out = joinpath(IMG_DIR, "arrowPM.png")

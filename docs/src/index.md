@@ -30,6 +30,9 @@ features:
   - title: Two coils that do not see each other
     details: How far coils have to overlap so that they no longer couple.
     link: /generated/decoupling
+  - title: A magnet on an iron plate
+    details: Closed-form magnets, soft iron and the force between them, checked with a mirror image.
+    link: /generated/ironplate
 ---
 ```
 

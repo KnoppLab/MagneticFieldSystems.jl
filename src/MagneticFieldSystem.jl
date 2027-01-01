@@ -1,14 +1,14 @@
 export MagneticFieldSystem, save, txSensitivities, rxSensitivities,
-       txSensitivityJacobians, rxSensitivityJacobians, feedthroughResponse
+       txSensitivityJacobians, rxSensitivityJacobians, feedthroughResponse, staticField
 
 emptySource() = CurrentSource([Vector{AbstractCoil}()], factors=[Float64[]])
-emptyReceiver() = InductiveReceiver([Vector{AbstractCoil}()], factors=[Float64[]])
+emptyReceiver() = Receiver([Sensor[]])
 
 """
     MagneticFieldSystem(generators, source, receiver = …, bbox = BoundingBox(generators);
                         feedthrough = nothing)
 
-Coils (`generators`) wired into the channels of a current source (`source`) and into RX
+Coils, magnets and sensors (`generators`), wired into the channels of a current source (`source`) and into RX
 channels (`receiver`). How a source channel is driven (alternating, direct current) is not part
 of the field system. `feedthrough` describes the direct source → RX coupling (see
 [`AbstractFeedthrough`](@ref)).
@@ -16,16 +16,16 @@ of the field system. `feedthrough` describes the direct source → RX coupling (
 @kwdef struct MagneticFieldSystem
   generators::ComposedField
   source::CurrentSource = emptySource()
-  receiver::InductiveReceiver = emptyReceiver()
+  receiver::Receiver = emptyReceiver()
   bbox::BoundingBox
   feedthrough::Union{Nothing,AbstractFeedthrough} = nothing
 end
 
-MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::InductiveReceiver, bbox::BoundingBox;
+MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::Receiver, bbox::BoundingBox;
                     feedthrough = nothing) =
   MagneticFieldSystem(generators, source, receiver, bbox, feedthrough)
 
-MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::InductiveReceiver = emptyReceiver(); kargs...) =
+MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::Receiver = emptyReceiver(); kargs...) =
   MagneticFieldSystem(generators, source, receiver, BoundingBox(generators); kargs...)
 
 MagneticFieldSystem(generators::ComposedField; kargs...) =
@@ -42,7 +42,7 @@ function MagneticFieldSystem(params::Dict; kargs...)
   generators = AbstractField(generatorsDict)
   configDir = get(kargs, :systemConfigDir, "")
   source = CurrentSource(params["CurrentSource"], generators, systemConfigDir = configDir)
-  receiver = InductiveReceiver(params["InductiveReceiver"], generators; systemConfigDir = configDir)
+  receiver = Receiver(get(() -> params["InductiveReceiver"], params, "Receiver"), generators; systemConfigDir = configDir)
   if haskey(params, "BoundingBox")
     bbox = BoundingBox(params["BoundingBox"])
   else
@@ -61,7 +61,7 @@ function toDict(fs::MagneticFieldSystem)
   params = Dict{String,Any}()
   params["FieldGenerators"] = toDict(fs.generators)
   params["CurrentSource"] = toDict(fs.source)
-  params["InductiveReceiver"] = toDict(fs.receiver)
+  params["Receiver"] = toDict(fs.receiver)
   params["BoundingBox"] = toDict(fs.bbox)
   isnothing(fs.feedthrough) || (params["Feedthrough"] = toDict(fs.feedthrough))
   return params
@@ -104,8 +104,9 @@ end
 """
     rxSensitivities(fs, pos) -> Matrix (3 × nRx)
 
-Sensitivity of every receive channel at `pos` [T/A], one column per channel: a magnetic moment `m`
-at `pos` induces `-p ⋅ dm/dt` in a channel with sensitivity `p`.
+Sensitivity `p` of every receive channel at `pos`, one column per channel. A magnetic moment `m` at
+`pos` induces the voltage `-p ⋅ dm/dt` in a channel of coils, `p` in T/A, and gives the reading
+`p ⋅ m` in a channel of magnetometers, `p` in T/(A m²).
 """
 function rxSensitivities(fs::MagneticFieldSystem, pos::AbstractVector)
   return sensitivities(fs.receiver, pos)
@@ -144,6 +145,17 @@ feedthroughResponse(fs::MagneticFieldSystem, f::Real) =
   isnothing(fs.feedthrough) ? zeros(ComplexF64, length(fs.receiver), length(fs.source)) : response(fs.feedthrough, f)
 
 BoundingBox(fs::MagneticFieldSystem) = fs.bbox
+
+"""
+    staticField(fs) -> ComposedField
+
+The parts of a system whose field does not depend on a current: magnets and ideal fields.
+"""
+staticField(fs::MagneticFieldSystem) = ComposedField(fs.generators.name, [g for g in fs.generators.fields if _isStatic(g)])
+
+_isStatic(::AbstractField) = true
+_isStatic(::AbstractCoil) = false
+_isStatic(c::ComposedField) = all(_isStatic, c.fields)
 
 function optimizeCurrents(fs::MagneticFieldSystem, pos::AbstractVector, targetField::AbstractVector)
   return optimizeCurrents(fs.source, pos, targetField)
