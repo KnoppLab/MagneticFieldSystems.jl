@@ -88,19 +88,20 @@ function Makie.plot!(ax, cuboid::Union{PermanentMagnetCuboid,SoftIronCuboid};
 end
 
 # Surface of revolution around the u axis of `c`: `profile` lists the points (x, ρ).
-function _revolution!(ax, c, profile; shift, scale, color, n=48)
+function _revolution!(ax, c, profile; shift, scale, color, shading=NoShading, n=48)
   φ = range(0, 2π; length=n + 1)
   P = [c.t .+ c.R * ([x, ρ * cos(p), ρ * sin(p)] .* scale) .+ shift for (x, ρ) in profile, p in φ]
-  surface!(ax, getindex.(P, 1), getindex.(P, 2), getindex.(P, 3); color=fill(Makie.to_color(color), size(P)), shading=NoShading)
+  surface!(ax, getindex.(P, 1), getindex.(P, 2), getindex.(P, 3); color=fill(Makie.to_color(color), size(P)), shading)
   return P
 end
 
-function Makie.plot!(ax, m::PermanentMagnetSphere; shift=[0,0,0], scale=1, color=MAGNETCOLOR)
-  _revolution!(ax, m.c, [(-m.radius * cos(t), m.radius * sin(t)) for t in range(0, π; length=25)]; shift, scale, color)
+# Opaque, because the facets of a translucent surface show through each other.
+function Makie.plot!(ax, m::PermanentMagnetSphere; shift=[0,0,0], scale=1, color=plotcolors(4))
+  _revolution!(ax, m.c, [(m.radius * cos(t), m.radius * sin(t)) for t in range(0, π; length=25)]; shift, scale, color, shading=Makie.automatic)
   return
 end
 
-function Makie.plot!(ax, m::PermanentMagnetCylinder; shift=[0,0,0], scale=1, color=MAGNETCOLOR,
+function Makie.plot!(ax, m::PermanentMagnetCylinder; shift=[0,0,0], scale=1, color=plotcolors(4),
                      strokecolor=:black, strokewidth=1.5)
   h, a, b = m.length / 2, m.innerRadius, m.radius
   P = _revolution!(ax, m.c, [(-h, a), (-h, b), (h, b), (h, a), (-h, a)]; shift, scale, color)

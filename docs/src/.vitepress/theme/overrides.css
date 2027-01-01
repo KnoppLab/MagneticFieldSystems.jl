@@ -14,3 +14,8 @@
 
 /* The package name has to fit into the width of the sidebar */
 .VPNavBarTitle .title { font-size: 14px; }
+
+/* Cards of the home page: the picture of the example fills the top of the card */
+.VPFeatures .VPImage { width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 8px; margin-bottom: 16px; }
+.VPFeatures .VPFeature:hover { border-color: #257de0; }
+.VPFeatures .VPFeature .box { padding: 16px; }

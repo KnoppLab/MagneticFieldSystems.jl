@@ -36,7 +36,7 @@ end
 # CairoMakie renders to PNG without any display.
 CairoMakie.activate!()
 examples = joinpath(pkgdir(MagneticFieldSystems), "docs", "examples")
-for name in ("helmholtz", "fieldfreepoint", "decoupling", "ironplate")
+for name in ("helmholtz", "fieldfreepoint", "decoupling", "halbach", "ironplate", "hiddenmagnet")
   # a module of its own, so that the examples do not share names
   m = Module(Symbol("example_", name)); Core.eval(m, :(include(path) = Base.include($m, path)))
   @test (Base.include(m, joinpath(examples, "$name.jl")); true)

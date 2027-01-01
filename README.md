@@ -1,9 +1,16 @@
 # MagneticFieldSystems.jl
 
+[![Documentation](https://img.shields.io/badge/docs-dev-blue.svg)](https://knopplab.github.io/MagneticFieldSystems.jl/dev/)
+[![CI](https://github.com/KnoppLab/MagneticFieldSystems.jl/actions/workflows/CI.yml/badge.svg?branch=main)](https://github.com/KnoppLab/MagneticFieldSystems.jl/actions/workflows/CI.yml?query=branch%3Amain)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
 <img src="docs/src/public/hero.png" width="260" align="right" alt="Field around the field-free point between two opposed coils">
 
-Quasi-static magnetic fields of coils and permanent magnets in Julia: describe a field system, compute its fields,
-sensitivities and inductances, store it as a readable TOML file and plot it.
+Quasi-static magnetic fields of coils, permanent magnets and soft iron in Julia: describe a field system, compute its
+fields, sensitivities, inductances and forces, store it as a readable TOML file and plot it.
+
+**[Read the documentation](https://knopplab.github.io/MagneticFieldSystems.jl/dev/)**: [concepts](https://knopplab.github.io/MagneticFieldSystems.jl/dev/concepts), [examples](https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/helmholtz),
+[related software](https://knopplab.github.io/MagneticFieldSystems.jl/dev/related) and [reference](https://knopplab.github.io/MagneticFieldSystems.jl/dev/reference).
 
 - **Field sources:** circular and rectangular coils (winding pack, rounded corners, curved sides), permanent magnets
   (cuboid, cylinder, ring, sphere) in closed form, ideal homogeneous and gradient fields, and sums of them.
@@ -14,6 +21,23 @@ sensitivities and inductances, store it as a readable TOML file and plot it.
 - **Differentiable:** fields can be differentiated with respect to the position by ForwardDiff.
 - **Plots** with Makie: coils, field slices and a 3D viewer (load `CairoMakie` or `GLMakie`).
 
+## Examples
+
+Each picture leads to a worked example in the documentation.
+
+<table>
+<tr>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/helmholtz"><img src="docs/src/public/cards/helmholtz.png" alt="A uniform field from two loops"><br>A uniform field from two loops</a></td>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/fieldfreepoint"><img src="docs/src/public/cards/fieldfreepoint.png" alt="Steering a field-free point"><br>Steering a field-free point</a></td>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/decoupling"><img src="docs/src/public/cards/decoupling.png" alt="Two coils that do not see each other"><br>Two coils that do not see each other</a></td>
+</tr>
+<tr>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/halbach"><img src="docs/src/public/cards/halbach.png" alt="A strong field without current"><br>A strong field without current</a></td>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/ironplate"><img src="docs/src/public/cards/ironplate.png" alt="A magnet on an iron plate"><br>A magnet on an iron plate</a></td>
+<td width="33%"><a href="https://knopplab.github.io/MagneticFieldSystems.jl/dev/generated/hiddenmagnet"><img src="docs/src/public/cards/hiddenmagnet.png" alt="Where is the magnet?"><br>Where is the magnet?</a></td>
+</tr>
+</table>
+
 ## Installation
 
 ```julia
@@ -23,7 +47,7 @@ Pkg.add(url = "https://github.com/KnoppLab/MagneticFieldSystems.jl")
 
 Julia 1.10 or later.
 
-## Example
+## First steps
 
 A pair of coils on one channel, 1 A each; lengths in metres, fields in tesla:
 
@@ -43,8 +67,7 @@ txSensitivities(system, [0.0, 0.0, 0.01])    # T/A, one column per channel
 save("pair.toml", system)
 ```
 
-The documentation has four worked examples (a uniform field, a field-free point, decoupled coils, a magnet on iron), an introduction to
-the concepts, a list of related software and the reference. Build it with
+To build the documentation locally, run
 `julia --project=docs -e 'using Pkg; Pkg.develop(path="."); Pkg.instantiate()'` and
 `julia --project=docs docs/make.jl`.
 

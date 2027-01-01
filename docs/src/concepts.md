@@ -12,6 +12,10 @@ evaluateField(coil, x, y; plane = :z, offset = 0.0)   # B on a slice
 fieldJacobian(coil, [0.0, 0.0, 0.01])                 # ∂B/∂r in T/m
 ```
 
+These are the building blocks. Each is placed by a `CoordinateSystem`, whose direction `u` is the axis of the object:
+
+![The building blocks: coils, magnets and iron, each with its direction u](public/blocks.png)
+
 | Type | What it is | How the field is computed |
 |:---|:---|:---|
 | `CircularCoil` | round coil with a winding of given length and thickness | Biot–Savart |
@@ -24,7 +28,21 @@ fieldJacobian(coil, [0.0, 0.0, 0.01])                 # ∂B/∂r in T/m
 By default, the wire of a coil is divided into short straight pieces. With `analyticWireSegments = true` it is made of
 straight lines and arcs, whose fields are known in closed form.
 
-`force(body, field)` and `torque(body, field)` give the force and the torque of a field on a magnet or a coil.
+Fields add up with `+`, and a sum is a field again. Magnets and coils also feel the field of others:
+
+```julia
+force(magnet, coil)                # N
+torque(magnet, coil)               # N m, about the centre of the magnet
+```
+
+Soft iron is different: it has no field until something magnetizes it.
+
+```julia
+total = coil + magnetize(iron, coil)
+```
+
+The examples [A strong field without current](generated/halbach.md) and
+[A magnet on an iron plate](generated/ironplate.md) show both at work.
 
 ## Where things are
 
@@ -67,6 +85,7 @@ receiver = Receiver([[near], [near, far]]; factors = [[1.0], [1.0, -1.0]])   # t
 
 A coil hears only changes, a magnetometer reads the field itself: its channel gives ``\mathbf{p}\cdot\mathbf{m}``, without
 the time derivative, and ``\mathbf{p}`` is in T/(A m²). `measuresFluxChange(receiver)` tells which kind each channel is.
+The example [Where is the magnet?](generated/hiddenmagnet.md) finds a magnet this way.
 
 ## Files
 

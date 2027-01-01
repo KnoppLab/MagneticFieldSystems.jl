@@ -7,6 +7,7 @@ emptyReceiver() = Receiver([Sensor[]])
 """
     MagneticFieldSystem(generators, source, receiver = …, bbox = BoundingBox(generators);
                         feedthrough = nothing)
+    MagneticFieldSystem(generators, receiver)
 
 Coils, magnets and sensors (`generators`), wired into the channels of a current source (`source`) and into RX
 channels (`receiver`). How a source channel is driven (alternating, direct current) is not part
@@ -27,6 +28,9 @@ MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::
 
 MagneticFieldSystem(generators::ComposedField, source::CurrentSource, receiver::Receiver = emptyReceiver(); kargs...) =
   MagneticFieldSystem(generators, source, receiver, BoundingBox(generators); kargs...)
+
+MagneticFieldSystem(generators::ComposedField, receiver::Receiver; kargs...) =
+  MagneticFieldSystem(generators, emptySource(), receiver, BoundingBox(generators); kargs...)
 
 MagneticFieldSystem(generators::ComposedField; kargs...) =
   MagneticFieldSystem(generators, emptySource(), emptyReceiver(), BoundingBox(generators); kargs...)

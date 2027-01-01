@@ -99,8 +99,14 @@ end
   for (p, q) in ((magnet, cube), (magnet, coil), (cube, coil))
     @test force(p, q) ≈ -force(q, p) rtol = 2e-3
     o = [0.01, -0.02, 0.005]
-    @test torque(p, q; about = o) ≈ -torque(q, p; about = o) rtol = 5e-3
+    @test torque(p, q; about = o) ≈ -torque(q, p; about = o) rtol = 3e-3
   end
+  # A long bar beside a short magnet: the refinement follows the length of the bar.
+  bar = PermanentMagnetCuboid(place([0.0, 0.02, 0.01]), [0.5, 0.8, 0.1], 0.006, 0.006, 0.12)
+  @test force(bar, cube) ≈ -force(cube, bar) rtol = 3e-3
+  @test torque(bar, cube; about = [0, 0, 0]) ≈ -torque(cube, bar; about = [0, 0, 0]) rtol = 3e-3
+  overlapping = PermanentMagnetCuboid(place([0.004, 0.0, 0.0]), 1.0, 0.01, 0.012, 0.008)
+  @test_logs (:warn, r"almost touch or overlap") force(overlapping, cube)
   # in a uniform field there is no force, and the torque is m × B
   B = [0.0, 0.0, 0.1]
   @test norm(force(magnet, HomogenousField(B))) < 1e-12

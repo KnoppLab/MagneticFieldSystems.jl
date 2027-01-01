@@ -1,39 +1,49 @@
 export force, torque
 
+# Nodes and weights on [-L/2, L/2], in panels that are about as long as `short`: a long body is not
+# resolved by a few points along its whole length.
+function _panelNodes(L, short, n)
+  k = clamp(round(Int, L / short), 1, 20)
+  x, w = _gaussLegendre(n)
+  h = L / 2k
+  return [(-L / 2 + (2p - 1 + x[i]) * h, w[i] * h) for p in 1:k for i in 1:n]
+end
+
 # Points (own axes) and volume weights of a quadrature over the body. The mean of the field and its
 # gradient over a sphere is the value at the centre, because both are harmonic.
 _volumeNodes(m::PermanentMagnetSphere, n) = [(zero(SVector{3,Float64}), volume(m))]
 function _volumeNodes(m::PermanentMagnetCuboid, n)
-  x, w = _gaussLegendre(n)
-  h = SVector(m.length, m.width, m.height) / 2
-  return vec([(h .* SVector(x[i], x[j], x[k]), prod(h) * w[i] * w[j] * w[k]) for i in 1:n, j in 1:n, k in 1:n])
+  short = min(m.length, m.width, m.height)
+  X, Y, Z = (_panelNodes(L, short, n) for L in (m.length, m.width, m.height))
+  return [(SVector(x, y, z), a * b * c) for (x, a) in X for (y, b) in Y for (z, c) in Z]
 end
 function _volumeNodes(m::PermanentMagnetCylinder, n)
-  x, w = _gaussLegendre(n)
   a, b = m.innerRadius^2, m.radius^2      # Gauss in ρ², equidistant in the angle
   nφ = 4n
-  return vec([begin
-      ρ = sqrt(a + (b - a) * (x[j] + 1) / 2)
-      φ = 2π * (k - 0.5) / nφ
-      (SVector(m.length / 2 * x[i], ρ * cos(φ), ρ * sin(φ)), m.length / 2 * w[i] * (b - a) / 4 * w[j] * 2π / nφ)
-    end for i in 1:n, j in 1:n, k in 1:nφ])
+  X = _panelNodes(m.length, 2 * (m.radius - m.innerRadius), n)
+  Q = _panelNodes(b - a, b - a, n)
+  return [(SVector(x, sqrt((a + b) / 2 + q) * cospi(2k / nφ), sqrt((a + b) / 2 + q) * sinpi(2k / nφ)), wx * wq * π / nφ)
+          for (x, wx) in X for (q, wq) in Q for k in 1:nφ]
 end
 
-# Force and torque about `about` as sums over volume elements with moment dm, or wire elements I dl.
+# Force and torque about `about` as sums over volume elements with moment dm, or wire elements I dl,
+# with the sums of the magnitudes of their contributions.
 function _forceTorque(m::AbstractPermanentMagnet, field, about, n)
   F = T = zero(SVector{3,Float64})
+  sF = sT = 0.0
   M = m.c.R * m.magnetization / μ₀
   for (p, dV) in _volumeNodes(m, n)
     r = m.c(p)
     dm = M * dV
     dF = transpose(fieldJacobian(field, r)) * dm
-    F += dF
-    T += cross(r - about, dF) + cross(dm, SVector{3}(field[r]))
+    dT = cross(r - about, dF) + cross(dm, SVector{3}(field[r]))
+    F += dF; sF += norm(dF)
+    T += dT; sT += norm(dT)
   end
-  return F, T
+  return (F, T), (sF, sT)
 end
 
-function _forceTorque(c::AbstractCoil, field, about, n)
+function _forceTorque(c::AbstractCoil, field, about)
   F = T = zero(SVector{3,Float64})
   wire = getDiscreteWire(c)
   for k in axes(wire.positions, 2)
@@ -46,21 +56,40 @@ function _forceTorque(c::AbstractCoil, field, about, n)
   return F, T
 end
 
+# Component `k` of (force, torque), refined until it changes by less than `rtol`. Contributions that cancel each other
+# to less than a millionth of their magnitudes count as zero.
+function _refined(m::AbstractPermanentMagnet, field, about, rtol, k)
+  previous = _forceTorque(m, field, about, 3)[1][k]
+  change = Inf
+  for n in (5, 8, 12, 18)
+    values, magnitudes = _forceTorque(m, field, about, n)
+    change = norm(values[k] - previous)
+    previous = values[k]
+    (change <= rtol * norm(previous) || change <= 1e-6 * magnitudes[k]) && return previous
+    m isa PermanentMagnetSphere && return previous
+  end
+  @warn "$(k == 1 ? "force" : "torque") on $(m.name) reached a relative accuracy of $(round(change / norm(previous); sigdigits = 2)), not $rtol: the bodies almost touch or overlap"
+  return previous
+end
+
+_refined(c::AbstractCoil, field, about, rtol, k) = _forceTorque(c, field, about)[k]
+
 """
-    force(body, field; order = 6) -> SVector{3} [N]
+    force(body, field; rtol = 1e-3) -> SVector{3} [N]
 
 Force of an external `field` on a permanent magnet or a coil with its present current. `field` must
-not contain the body itself. For cuboid and cylinder magnets, `order` is the number of quadrature
-points per direction; raise it for bodies that almost touch.
+not contain the body itself. For magnets, the integral over the body is refined until it changes by
+less than `rtol`; a warning appears if that is not reached. For coils, the accuracy follows from the
+segments of the wire.
 """
-force(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; order = 6) =
-  _forceTorque(body, field, body.c.t, order)[1]
+force(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; rtol = 1e-3) =
+  _refined(body, field, body.c.t, rtol, 1)
 
 """
-    torque(body, field; about = body.c.t, order = 6) -> SVector{3} [N m]
+    torque(body, field; about = body.c.t, rtol = 1e-3) -> SVector{3} [N m]
 
 Torque of an external `field` on a permanent magnet or a coil about the point `about`, by default
 the centre of the body. See [`force`](@ref).
 """
-torque(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; about = body.c.t, order = 6) =
-  _forceTorque(body, field, SVector{3,Float64}(about), order)[2]
+torque(body::Union{AbstractPermanentMagnet,AbstractCoil}, field::AbstractField; about = body.c.t, rtol = 1e-3) =
+  _refined(body, field, SVector{3,Float64}(about), rtol, 2)

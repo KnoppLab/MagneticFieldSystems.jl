@@ -3,8 +3,8 @@
 - Everything in the repository is in English.
 - Tests: `julia --project -e 'using Pkg; Pkg.test()'`. They also run the Literate examples of the documentation.
 - Documentation: `julia --project=docs docs/make.jl`; pages in `docs/src`, examples in `docs/examples`
-  (Literate; code lines up to 88 characters), common figure style in `docs/examples/style.jl`. `docs/hero.jl` draws the
-  title picture and the logo. The site is built with DocumenterVitepress, in light mode only.
+  (Literate; code lines up to 88 characters), common figure style in `docs/examples/style.jl`. `docs/pictures.jl` draws
+  the title picture, the logo, the cards of the home page and the building blocks; run it after changing them. The site is built with DocumenterVitepress, in light mode only.
 - Lengths in metres, fields in tesla, currents in ampere. A coil's main field points along `u` of its
   `CoordinateSystem`.
 - Field evaluation stays generic in the element type of the position, so that ForwardDiff can differentiate it: no
